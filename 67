@@ -1,7 +1,7 @@
 local library
 do
     local ok, lib = pcall(function()
-        return loadstring(game:HttpGet("https://raw.githubusercontent.com/matiasNss/scirpt-matias/refs/heads/main/libreria"))()
+        return loadstring(game:HttpGet("https://raw.githubusercontent.com/matiasNss/scirpt-matias/refs/heads/main/scirpt"))()
     end)
     if ok and type(lib) == "table" then
         library = lib
