@@ -20,53 +20,10 @@ local function aplicarTema(themeName, windowRef)
 		end
 	end)
 end
-
--- Temas personalizados
-WindUI:AddTheme({
-	Name = "RojoFuerte",
-	Accent = Color3.fromRGB(220, 20, 45),
-	Background = Color3.fromRGB(16, 10, 12),
-	Outline = Color3.fromRGB(220, 20, 45),
-	Text = Color3.fromRGB(245, 240, 242),
-	Placeholder = Color3.fromRGB(170, 140, 145),
-	Icon = Color3.fromRGB(255, 50, 75),
-})
-
-WindUI:AddTheme({
-	Name = "Midnight",
-	Accent = Color3.fromRGB(80, 130, 255),
-	Background = Color3.fromRGB(12, 16, 28),
-	Outline = Color3.fromRGB(80, 130, 255),
-	Text = Color3.fromRGB(235, 240, 250),
-	Placeholder = Color3.fromRGB(130, 145, 175),
-	Icon = Color3.fromRGB(100, 150, 255),
-})
-
-WindUI:AddTheme({
-	Name = "Monokai Pro",
-	Accent = Color3.fromRGB(255, 216, 102),
-	Background = Color3.fromRGB(45, 42, 46),
-	Outline = Color3.fromRGB(255, 97, 136),
-	Text = Color3.fromRGB(252, 252, 250),
-	Placeholder = Color3.fromRGB(147, 146, 147),
-	Icon = Color3.fromRGB(169, 220, 118),
-})
-
 local Window = WindUI:CreateWindow({
-	Title = "Parka Priv",
-	Author = "Usuario: " .. LocalPlayer.DisplayName .. " (@" .. LocalPlayer.Name .. ")",
-	Icon = "flame",
-	Theme = "RojoFuerte",
-	Size = UDim2.fromOffset(560, 380),
-	User = {
-		Enabled = true,
-		Anonymous = false,
-	},
-})
-
-aplicarTema("RojoFuerte", Window)
-
--- Pestañas
+	Title = "Mxtias ",
+	Author = "Usuario: " .. LocalPlayer.DisplayName .. " Hola " .. LocalPlayer.Name .. ")",
+	-- Pestañas
 local PrincipalTab = Window:Tab({
 	Title = "Principal",
 	Icon = "home",
@@ -290,4 +247,293 @@ task.spawn(function()
 			})
 		end)
 	end
+end)
+-- ==========================================
+-- REBIRTHS PACKS (CON CAMBIO DE PETS)
+-- ==========================================
+local fastStrengthFolder = AutoFarm:AddFolder("Rebirths Packs")
+
+local bestPets = {
+    "Swift Samurai", "Omega Overlord", "Mythic Boss Pet",
+    "Legendary Boss Pet", "Rainbow Boss Pet", "Zeus Spark", "Epic Boss Pet"
+}
+local eclipsePets = { "Tribal Overlord", "Titanium Hydra", "Eclipse Devourer" }
+
+local function formatPacksNum(p1)
+    local list = {
+        { "Qi", 1e18 },
+        { "Qa", 1e15 },
+        { "T", 1e12 },
+        { "B", 1e9 },
+        { "M", 1e6 },
+        { "K", 1e3 },
+    }
+    for _, value in ipairs(list) do
+        if p1 >= value[2] then
+            return string.format("%.2f%s", p1 / value[2], value[1])
+        end
+    end
+    return tostring(math.floor(p1))
+end
+
+local function getRbStats()
+    local ls = LocalPlayer:FindFirstChild("leaderstats")
+    if not ls then return { Str = 0, Reb = 0 } end
+    local s = ls:FindFirstChild("Strength")
+    local r = ls:FindFirstChild("Rebirths")
+    return {
+        Str = s and s.Value or 0,
+        Reb = r and r.Value or 0,
+    }
+end
+
+local function getRequiredStrength()
+    return math.floor(5000 + 2500 * getRbStats().Reb)
+end
+
+local function unequipAllPets()
+    local petsFolder = LocalPlayer:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+    for _, folder in pairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                ReplicatedStorage.rEvents.equipPetEvent:FireServer("unequipPet", pet)
+            end
+        end
+    end
+    task.wait(0.1)
+end
+
+local function equipSpecificPets(petList, limit)
+    local petsFolder = LocalPlayer:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+    local count = 0
+    for _, petName in ipairs(petList) do
+        for _, folder in pairs(petsFolder:GetChildren()) do
+            if folder:IsA("Folder") then
+                for _, pet in pairs(folder:GetChildren()) do
+                    if pet.Name == petName then
+                        ReplicatedStorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
+                        count = count + 1
+                        if count >= limit then return end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local rbTimeLbl = fastStrengthFolder:AddLabel("Tiempo: 0d 0h 0m 0s")
+rbTimeLbl.TextSize = 18
+local rbStatsLbl = fastStrengthFolder:AddLabel("Renacimientos: 0 | Ganados: 0")
+rbStatsLbl.TextSize = 18
+local reqStrengthLbl = fastStrengthFolder:AddLabel("Fuerza Necesaria: 0")
+reqStrengthLbl.TextSize = 18
+local rbRateLbl = fastStrengthFolder:AddLabel("Ritmo: 0/h | 0/d | 0/sem")
+rbRateLbl.TextSize = 18
+
+task.spawn(function()
+    task.wait(2)
+    local sessionStartRebirths = getRbStats().Reb
+    local rbStartTime = tick()
+    while true do
+        local elapsed = tick() - rbStartTime
+        local days = math.floor(elapsed / 86400)
+        local hours = math.floor((elapsed % 86400) / 3600)
+        local minutes = math.floor((elapsed % 3600) / 60)
+        local seconds = math.floor(elapsed % 60)
+
+        rbTimeLbl.Text = "Tiempo: " .. string.format("%dd %dh %dm %ds", days, hours, minutes, seconds)
+
+        local currentReb = getRbStats().Reb
+        local g = math.max(0, currentReb - sessionStartRebirths)
+        rbStatsLbl.Text = "Renacimientos: " .. formatPacksNum(currentReb) .. " | Ganados: " .. formatPacksNum(g)
+        reqStrengthLbl.Text = "Fuerza Necesaria: " .. formatPacksNum(getRequiredStrength())
+
+        -- Calculadora de renacimientos por hora, día y semana
+        if elapsed > 0 and g > 0 then
+            local perSecond = g / elapsed
+            local perHour = perSecond * 3600
+            local perDay = perSecond * 86400
+            local perWeek = perSecond * 604800
+
+            rbRateLbl.Text = "Ritmo: "
+                .. formatPacksNum(perHour) .. "/h | "
+                .. formatPacksNum(perDay) .. "/d | "
+                .. formatPacksNum(perWeek) .. "/sem"
+        else
+            rbRateLbl.Text = "Ritmo: 0/h | 0/d | 0/sem"
+        end
+
+        task.wait(1)
+    end
+end)
+
+getgenv().AutoFarming = false
+
+fastStrengthFolder:AddSwitch("Rebirths Packs", function(state)
+    getgenv().AutoFarming = state
+end)
+
+task.spawn(function()
+    while true do
+        if getgenv().AutoFarming then
+            pcall(function()
+                unequipAllPets()
+                equipSpecificPets(bestPets, 12)
+
+                while getgenv().AutoFarming do
+                    local req = getRequiredStrength()
+                    while getRbStats().Str < req and getgenv().AutoFarming do
+                        local muscleEvent = LocalPlayer:FindFirstChild("muscleEvent")
+                        if muscleEvent then
+                            for _ = 1, 31 do
+                                muscleEvent:FireServer("rep")
+                            end
+                        end
+                        task.wait()
+                    end
+
+                    if not getgenv().AutoFarming then break end
+                    unequipAllPets()
+                    equipSpecificPets(eclipsePets, 12)
+
+                    local currentRb = getRbStats().Reb
+                    repeat
+                        ReplicatedStorage.rEvents.rebirthRemote:InvokeServer("rebirthRequest")
+                        task.wait(0.2)
+                    until getRbStats().Reb > currentRb or not getgenv().AutoFarming
+
+                    if getgenv().AutoFarming then
+                        unequipAllPets()
+                        equipSpecificPets(bestPets, 12)
+                    end
+                end
+            end)
+        end
+        task.wait(0.5)
+    end
+end)
+
+-- 1. VER VIDA (BILLBOARD HEALTH BARS)
+estadisticas:AddLabel("————————————————————————————")
+estadisticas:AddLabel("Ver Vida (Health Bars):").TextSize = 22
+
+getgenv().ShowHealthBars = true
+
+estadisticas:AddSwitch("Mostrar Barra de Vida", function(state)
+    getgenv().ShowHealthBars = state
+end)
+
+local function formatHealthNum(p1)
+    local list = {
+        { "Qi", 1e18 },
+        { "Qa", 1e15 },
+        { "T", 1e12 },
+        { "B", 1e9 },
+        { "M", 1e6 },
+        { "K", 1e3 },
+    }
+    for _, value in ipairs(list) do
+        if p1 >= value[2] then
+            return string.format("%.2f%s", p1 / value[2], value[1])
+        end
+    end
+    return tostring(math.floor(p1))
+end
+
+task.spawn(function()
+    repeat task.wait() until game:IsLoaded()
+    task.wait(1)
+
+    local function makeTextLabel(humanoid, instance)
+        if not instance:FindFirstChild("Head") then return end
+        local oldBillboard = instance.Head:FindFirstChild("HP_BILLBOARD")
+        if oldBillboard then oldBillboard:Destroy() end
+
+        local hpBILLBOARD2 = Instance.new("BillboardGui")
+        hpBILLBOARD2.Name = "HP_BILLBOARD"
+        hpBILLBOARD2.Size = UDim2.new(6, 0, 1.3, 0)
+        hpBILLBOARD2.StudsOffset = Vector3.new(0, 3.8, 0)
+        hpBILLBOARD2.AlwaysOnTop = true
+        hpBILLBOARD2.MaxDistance = 200
+        hpBILLBOARD2.Parent = instance.Head
+
+        local frame = Instance.new("Frame")
+        frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+        frame.BackgroundTransparency = 0.25
+        frame.Size = UDim2.new(1, 0, 1, 0)
+        frame.BorderSizePixel = 0
+        frame.Parent = hpBILLBOARD2
+
+        local uiCorner = Instance.new("UICorner")
+        uiCorner.CornerRadius = UDim.new(0, 6)
+        uiCorner.Parent = frame
+
+        local uiStroke = Instance.new("UIStroke")
+        uiStroke.Color = Color3.fromRGB(120, 0, 0)
+        uiStroke.Transparency = 0.4
+        uiStroke.Thickness = 1.5
+        uiStroke.Parent = frame
+
+        local fillFrame = Instance.new("Frame")
+        fillFrame.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+        fillFrame.Size = UDim2.new(1, 0, 1, 0)
+        fillFrame.BorderSizePixel = 0
+        fillFrame.Parent = frame
+
+        local fillCorner = Instance.new("UICorner")
+        fillCorner.CornerRadius = UDim.new(0, 6)
+        fillCorner.Parent = fillFrame
+
+        local uiGradient = Instance.new("UIGradient")
+        uiGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 30, 30)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 0)),
+        })
+        uiGradient.Parent = fillFrame
+
+        local textLabel = Instance.new("TextLabel")
+        textLabel.BackgroundTransparency = 1
+        textLabel.Size = UDim2.new(1, 0, 1, 0)
+        textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        textLabel.Font = Enum.Font.GothamBold
+        textLabel.TextSize = 16
+        textLabel.TextStrokeTransparency = 0.3
+        textLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        textLabel.ZIndex = 2
+        textLabel.Parent = frame
+
+        local function updateHealth()
+            if humanoid and humanoid.Parent then
+                local health = humanoid.Health
+                local maxHealth = math.max(humanoid.MaxHealth, 1)
+                fillFrame.Size = UDim2.new(math.clamp(health / maxHealth, 0, 1), 0, 1, 0)
+                textLabel.Text = formatHealthNum(health) .. " / " .. formatHealthNum(maxHealth)
+            end
+        end
+
+        humanoid.HealthChanged:Connect(updateHealth)
+        updateHealth()
+
+        task.spawn(function()
+            while hpBILLBOARD2 and hpBILLBOARD2.Parent do
+                hpBILLBOARD2.Enabled = getgenv().ShowHealthBars
+                task.wait(0.5)
+            end
+        end)
+    end
+
+    local function setupCharacter(character)
+        local humanoid = character:WaitForChild("Humanoid", 5)
+        if humanoid then makeTextLabel(humanoid, character) end
+    end
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Character then setupCharacter(p.Character) end
+        p.CharacterAdded:Connect(setupCharacter)
+    end
+    Players.PlayerAdded:Connect(function(plr)
+        plr.CharacterAdded:Connect(setupCharacter)
+    end)
 end)
